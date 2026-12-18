@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.jordan.MinesweeperPrototype</id>
+  <name>Minesweeper Prototype</name>
+  <summary>1990-prototype-style Minesweeper recreation</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description><p>Original recreation in the spirit of the 1990 Windows 3.x prototype Minesweeper. All art and sounds are original.</p></description>
+  <launchable type="desktop-id">org.jordan.MinesweeperPrototype.desktop</launchable>
+</component>

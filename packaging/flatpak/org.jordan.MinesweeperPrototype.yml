@@ -1,0 +1,26 @@
+app-id: org.jordan.MinesweeperPrototype
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: minesweeper-prototype
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+modules:
+  - name: minesweeper-prototype
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 minesweeper.py /app/share/minesweeper-prototype/minesweeper.py
+      - cp -r assets /app/share/minesweeper-prototype/
+      - install -d /app/bin
+      - printf '#!/bin/sh\nexec python3 /app/share/minesweeper-prototype/minesweeper.py "$@"\n' > /app/bin/minesweeper-prototype
+      - chmod +x /app/bin/minesweeper-prototype
+      - install -Dm644 packaging/flatpak/org.jordan.MinesweeperPrototype.desktop /app/share/applications/org.jordan.MinesweeperPrototype.desktop
+      - install -Dm644 packaging/flatpak/org.jordan.MinesweeperPrototype.metainfo.xml /app/share/metainfo/org.jordan.MinesweeperPrototype.metainfo.xml
+      - install -Dm644 packaging/flatpak/org.jordan.MinesweeperPrototype.png /app/share/icons/hicolor/512x512/apps/org.jordan.MinesweeperPrototype.png
+    sources:
+      - type: dir
+        path: ../..

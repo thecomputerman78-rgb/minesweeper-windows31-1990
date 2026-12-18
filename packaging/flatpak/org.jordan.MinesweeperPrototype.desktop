@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Minesweeper Prototype
+Comment=1990-prototype-style Minesweeper recreation
+Exec=minesweeper-prototype
+Icon=org.jordan.MinesweeperPrototype
+Categories=Game;LogicGame;
+Terminal=false
