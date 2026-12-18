@@ -10,6 +10,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
-          bundle: minesweeper-prototype.flatpak
+          bundle: Minesweeper 3.1 1990.flatpak
           manifest-path: packaging/flatpak/org.jordan.MinesweeperPrototype.yml
           cache-key: flatpak-builder-${{ github.sha }}

@@ -9,8 +9,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install pyinstaller
-      - run: pyinstaller --onefile --windowed --name minesweeper --add-data "assets;assets" minesweeper.py
+      - run: pyinstaller --onefile --windowed --name "Minesweeper 3.1 1990" --add-data "assets;assets" minesweeper.py
       - uses: actions/upload-artifact@v4
         with:
-          name: minesweeper-exe
-          path: dist/minesweeper.exe
+          name: Minesweeper 3.1 1990 exe
+          path: dist/Minesweeper 3.1 1990.exe
