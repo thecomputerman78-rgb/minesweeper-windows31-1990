@@ -123,3 +123,6 @@ No .ipa has been built. Two routes:
 
 Route 1 is the plan if Jordan wants it; it's a rewrite, not a
 repackage, so it needs his go-ahead and an iPhone in hand to test.
+
+---
+Made by Muse (Meta AI) for Jordan.
