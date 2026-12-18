@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Minesweeper 3.1 1990</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; min-height: 100vh; background: #008080;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 16px 8px; user-select: none; -webkit-user-select: none;
+  }
+  h1 { color: #fff; font-size: 20px; margin: 4px 0 12px; text-shadow: 1px 1px 0 #004040; }
+  #window {
+    background: #c0c0c0; padding: 8px;
+    border-top: 3px solid #ffffff; border-left: 3px solid #ffffff;
+    border-right: 3px solid #404040; border-bottom: 3px solid #404040;
+    box-shadow: 4px 4px 12px rgba(0,0,0,.4); position: relative;
+    max-width: 96vw;
+  }
+  #menubar { display: flex; gap: 4px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  #menubar button, #menubar select {
+    background: #c0c0c0; font: inherit; font-size: 14px; padding: 3px 10px; cursor: pointer;
+    border-top: 2px solid #ffffff; border-left: 2px solid #ffffff;
+    border-right: 2px solid #404040; border-bottom: 2px solid #404040;
+  }
+  #menubar button:active { border-color: #404040 #ffffff #ffffff #404040; }
+  #header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 8px; margin-bottom: 8px; background: #c0c0c0;
+    border-top: 3px solid #808080; border-left: 3px solid #808080;
+    border-right: 3px solid #ffffff; border-bottom: 3px solid #ffffff;
+  }
+  .led {
+    background: #000; color: #ff0000; font-family: "Courier New", monospace;
+    font-weight: bold; font-size: 28px; line-height: 1; padding: 2px 4px;
+    letter-spacing: 2px; min-width: 74px; text-align: center;
+  }
+  #face {
+    width: 44px; height: 44px; font-size: 30px; line-height: 40px; text-align: center;
+    background: #c0c0c0; cursor: pointer; padding: 0;
+    border-top: 3px solid #ffffff; border-left: 3px solid #ffffff;
+    border-right: 3px solid #404040; border-bottom: 3px solid #404040;
+  }
+  #face:active { border-color: #404040 #ffffff #ffffff #404040; }
+  #board-wrap {
+    border-top: 3px solid #808080; border-left: 3px solid #808080;
+    border-right: 3px solid #ffffff; border-bottom: 3px solid #ffffff;
+    overflow-x: auto; max-width: 92vw;
+  }
+  #board { display: grid; gap: 0; width: max-content; }
+  .cell {
+    width: 30px; height: 30px; background: #c0c0c0;
+    border-top: 3px solid #ffffff; border-left: 3px solid #ffffff;
+    border-right: 3px solid #808080; border-bottom: 3px solid #808080;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 19px; cursor: pointer; touch-action: manipulation;
+  }
+  .cell.revealed {
+    border: 1px solid #808080; cursor: default; background: #c0c0c0;
+  }
+  .cell.mine-hit { background: #ff0000; }
+  .n1{color:#0000ff}.n2{color:#007b00}.n3{color:#ff0000}.n4{color:#00007b}
+  .n5{color:#7b0000}.n6{color:#007b7b}.n7{color:#000000}.n8{color:#7b7b7b}
+  #cheat-pixel {
+    position: absolute; top: 0; left: 0; width: 6px; height: 6px;
+    background: transparent; z-index: 5; pointer-events: none;
+  }
+  #win-overlay {
+    position: absolute; inset: 0; display: none; z-index: 10;
+    align-items: center; justify-content: center; flex-direction: column;
+    background: rgba(192,192,192,.88); text-align: center; cursor: pointer;
+  }
+  #win-overlay.show { display: flex; }
+  #win-face { font-size: 90px; line-height: 1; }
+  #win-text { font-size: 34px; font-weight: bold; margin: 8px 0 2px; }
+  #win-time { font-size: 18px; }
+  #confetti { position: absolute; inset: 0; pointer-events: none; z-index: 11; }
+  #help { color: #fff; font-size: 13px; margin-top: 12px; text-align: center; max-width: 520px; line-height: 1.5; }
+  #credit { color: #d8ffff; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Minesweeper 3.1 1990</h1>
+<div id="window">
+  <div id="cheat-pixel"></div>
+  <div id="menubar">
+    <button id="new-game">New Game</button>
+    <select id="level" aria-label="Difficulty">
+      <option value="beginner">Beginner 9×9 · 10</option>
+      <option value="intermediate">Intermediate 16×16 · 40</option>
+      <option value="expert">Expert 30×16 · 99</option>
+    </select>
+  </div>
+  <div id="header">
+    <div class="led" id="mine-count">010</div>
+    <button id="face" aria-label="Reset game">🙂</button>
+    <div class="led" id="timer">000</div>
+  </div>
+  <div id="board-wrap"><div id="board"></div></div>
+  <div id="win-overlay">
+    <div id="win-face">😎</div>
+    <div id="win-text">You win!</div>
+    <div id="win-time"></div>
+  </div>
+  <canvas id="confetti"></canvas>
+</div>
+<div id="help">
+  Left-click / tap to reveal · Right-click / long-press to flag · Click a number with
+  enough flags around it to chord.<br>
+  Cheats: type <b>xyzzy</b> then <b>Shift+Enter</b> (top-left pixel: white = safe, black = mine) ·
+  hold <b>both mouse buttons + Esc</b> to freeze the timer.
+</div>
+<div id="credit">Made by Muse (Meta AI) for Jordan</div>
+
+<script>
+"use strict";
+const LEVELS = {
+  beginner:     { cols: 9,  rows: 9,  mines: 10 },
+  intermediate: { cols: 16, rows: 16, mines: 40 },
+  expert:       { cols: 30, rows: 16, mines: 99 }
+};
+let cols, rows, mineTotal, board, started, over, flagsUsed, revealedCount;
+let seconds, timerId, timerFrozen, cheatPixelOn, keyBuffer, buttonsDown;
+
+const boardEl = document.getElementById("board");
+const mineEl = document.getElementById("mine-count");
+const timerEl = document.getElementById("timer");
+const faceEl = document.getElementById("face");
+const pixelEl = document.getElementById("cheat-pixel");
+const overlayEl = document.getElementById("win-overlay");
+
+function pad(n) {
+  n = Math.max(-99, Math.min(999, n));
+  if (n < 0) return "-" + String(-n).padStart(2, "0");
+  return String(n).padStart(3, "0");
+}
+function idx(x, y) { return y * cols + x; }
+function neighbors(x, y) {
+  const out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const nx = x + dx, ny = y + dy;
+    if (nx >= 0 && nx < cols && ny >= 0 && ny < rows) out.push([nx, ny]);
+  }
+  return out;
+}
+
+function newGame() {
+  const lv = LEVELS[document.getElementById("level").value];
+  cols = lv.cols; rows = lv.rows; mineTotal = lv.mines;
+  board = Array.from({ length: cols * rows }, () => ({
+    mine: false, revealed: false, mark: 0, count: 0
+  }));
+  started = false; over = false; flagsUsed = 0; revealedCount = 0;
+  seconds = 0; timerFrozen = false; keyBuffer = ""; buttonsDown = new Set();
+  clearInterval(timerId); timerId = null;
+  faceEl.textContent = "🙂";
+  overlayEl.classList.remove("show");
+  stopConfetti();
+  render();
+}
+
+function plantMines(safeX, safeY) {
+  const safe = new Set([idx(safeX, safeY),
+    ...neighbors(safeX, safeY).map(([x, y]) => idx(x, y))]);
+  let placed = 0;
+  while (placed < mineTotal) {
+    const i = Math.floor(Math.random() * board.length);
+    if (board[i].mine || safe.has(i)) continue;
+    board[i].mine = true; placed++;
+  }
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    board[idx(x, y)].count =
+      neighbors(x, y).filter(([nx, ny]) => board[idx(nx, ny)].mine).length;
+  }
+}
+
+function startTimer() {
+  if (timerId) return;
+  timerId = setInterval(() => {
+    if (!timerFrozen && !over && seconds < 999) { seconds++; timerEl.textContent = pad(seconds); }
+  }, 1000);
+}
+
+function reveal(x, y) {
+  const c = board[idx(x, y)];
+  if (c.revealed || c.mark === 1) return;
+  if (!started) { plantMines(x, y); started = true; startTimer(); }
+  if (c.mine) { lose(x, y); return; }
+  const stack = [[x, y]];
+  while (stack.length) {
+    const [cx, cy] = stack.pop();
+    const cell = board[idx(cx, cy)];
+    if (cell.revealed || cell.mark === 1 || cell.mine) continue;
+    cell.revealed = true; cell.mark = 0; revealedCount++;
+    if (cell.count === 0) for (const [nx, ny] of neighbors(cx, cy)) stack.push([nx, ny]);
+  }
+  if (revealedCount === cols * rows - mineTotal) win();
+}
+
+function chord(x, y) {
+  const c = board[idx(x, y)];
+  if (!c.revealed || c.count === 0) return;
+  const ns = neighbors(x, y);
+  const flags = ns.filter(([nx, ny]) => board[idx(nx, ny)].mark === 1).length;
+  if (flags !== c.count) return;
+  for (const [nx, ny] of ns) {
+    if (!board[idx(nx, ny)].revealed && board[idx(nx, ny)].mark !== 1) reveal(nx, ny);
+    if (over) break;
+  }
+}
+
+function toggleMark(x, y) {
+  const c = board[idx(x, y)];
+  if (c.revealed) return;
+  if (c.mark === 1) flagsUsed--;
+  c.mark = (c.mark + 1) % 3;           // none -> flag -> ? -> none
+  if (c.mark === 1) flagsUsed++;
+}
+
+function lose(hitX, hitY) {
+  over = true; clearInterval(timerId); timerId = null;
+  faceEl.textContent = "😵";
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const c = board[idx(x, y)];
+    if (c.mine && c.mark !== 1) c.revealed = true;
+    if (!c.mine && c.mark === 1) c.wrongFlag = true;
+  }
+  board[idx(hitX, hitY)].hit = true;
+  beep(110, 0.5, "sawtooth");
+}
+
+function win() {
+  over = true; clearInterval(timerId); timerId = null;
+  faceEl.textContent = "😎";
+  for (const c of board) if (c.mine) c.mark = 1;
+  flagsUsed = mineTotal;
+  document.getElementById("win-time").textContent = "Time: " + seconds + " seconds";
+  overlayEl.classList.add("show");
+  startConfetti();
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.18, "triangle"), i * 140));
+}
+
+let audioCtx = null;
+function beep(freq, dur, type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* no audio */ }
+}
+
+function render() {
+  mineEl.textContent = pad(mineTotal - flagsUsed);
+  timerEl.textContent = pad(seconds);
+  boardEl.style.gridTemplateColumns = "repeat(" + cols + ", 30px)";
+  boardEl.innerHTML = "";
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const c = board[idx(x, y)];
+    const el = document.createElement("div");
+    el.className = "cell";
+    el.dataset.x = x; el.dataset.y = y;
+    if (c.revealed) {
+      el.classList.add("revealed");
+      if (c.mine) { el.textContent = "💣"; if (c.hit) el.classList.add("mine-hit"); }
+      else if (c.count > 0) { el.textContent = c.count; el.classList.add("n" + c.count); }
+    } else if (c.wrongFlag) { el.textContent = "❌"; el.classList.add("revealed"); }
+    else if (c.mark === 1) el.textContent = "🚩";
+    else if (c.mark === 2) el.textContent = "?";
+    boardEl.appendChild(el);
+  }
+}
+
+function cellFromEvent(e) {
+  const el = e.target.closest(".cell");
+  if (!el) return null;
+  return [Number(el.dataset.x), Number(el.dataset.y)];
+}
+
+boardEl.addEventListener("contextmenu", e => e.preventDefault());
+boardEl.addEventListener("mousedown", e => {
+  buttonsDown.add(e.button);
+  if (!over) faceEl.textContent = "😮";
+});
+document.addEventListener("mouseup", e => {
+  buttonsDown.delete(e.button);
+  if (!over && faceEl.textContent === "😮") faceEl.textContent = "🙂";
+});
+boardEl.addEventListener("click", e => {
+  if (over || longPressed) return;
+  const pos = cellFromEvent(e); if (!pos) return;
+  const [x, y] = pos;
+  if (board[idx(x, y)].revealed) chord(x, y); else reveal(x, y);
+  beep(880, 0.04);
+  render();
+});
+boardEl.addEventListener("contextmenu", e => {
+  if (over) return;
+  const pos = cellFromEvent(e); if (!pos) return;
+  toggleMark(pos[0], pos[1]); beep(660, 0.04); render();
+});
+boardEl.addEventListener("mousemove", e => {
+  if (!cheatPixelOn) { pixelEl.style.background = "transparent"; return; }
+  const pos = cellFromEvent(e);
+  if (!pos || !started) { pixelEl.style.background = "white"; return; }
+  pixelEl.style.background = board[idx(pos[0], pos[1])].mine ? "black" : "white";
+});
+
+// Long-press to flag (touch)
+let pressTimer = null, longPressed = false;
+boardEl.addEventListener("touchstart", e => {
+  longPressed = false;
+  const pos = cellFromEvent(e); if (!pos || over) return;
+  pressTimer = setTimeout(() => {
+    longPressed = true;
+    toggleMark(pos[0], pos[1]); beep(660, 0.04); render();
+    if (navigator.vibrate) navigator.vibrate(30);
+  }, 450);
+}, { passive: true });
+boardEl.addEventListener("touchend", () => clearTimeout(pressTimer));
+boardEl.addEventListener("touchmove", () => clearTimeout(pressTimer));
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && buttonsDown.has(0) && buttonsDown.has(2)) {
+    timerFrozen = true;                       // both-buttons+Esc cheat
+    return;
+  }
+  if (e.key === "Enter" && e.shiftKey) {
+    if (keyBuffer.endsWith("xyzzy")) {        // xyzzy cheat
+      cheatPixelOn = !cheatPixelOn;
+      pixelEl.style.background = cheatPixelOn ? "white" : "transparent";
+    }
+    keyBuffer = "";
+    return;
+  }
+  if (e.key.length === 1) keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-10);
+  if (e.key === "F2") { e.preventDefault(); newGame(); }
+});
+
+faceEl.addEventListener("click", newGame);
+document.getElementById("new-game").addEventListener("click", newGame);
+document.getElementById("level").addEventListener("change", newGame);
+overlayEl.addEventListener("click", () => overlayEl.classList.remove("show"));
+
+// Confetti
+const confettiCanvas = document.getElementById("confetti");
+let confettiId = null;
+function startConfetti() {
+  const win = document.getElementById("window");
+  confettiCanvas.width = win.clientWidth;
+  confettiCanvas.height = win.clientHeight;
+  const ctx = confettiCanvas.getContext("2d");
+  const colors = ["#ff0000", "#0000ff", "#00aa00", "#ffaa00", "#aa00aa", "#00aaaa"];
+  const parts = Array.from({ length: 140 }, () => ({
+    x: Math.random() * confettiCanvas.width,
+    y: -Math.random() * confettiCanvas.height,
+    w: 5 + Math.random() * 6, h: 8 + Math.random() * 8,
+    vy: 2 + Math.random() * 3, vx: -1 + Math.random() * 2,
+    rot: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  const t0 = performance.now();
+  function frame(now) {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    for (const p of parts) {
+      p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+      if (p.y > confettiCanvas.height) { p.y = -12; p.x = Math.random() * confettiCanvas.width; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (now - t0 < 5000) confettiId = requestAnimationFrame(frame);
+    else stopConfetti();
+  }
+  confettiId = requestAnimationFrame(frame);
+}
+function stopConfetti() {
+  if (confettiId) cancelAnimationFrame(confettiId);
+  confettiId = null;
+  const ctx = confettiCanvas.getContext("2d");
+  ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+}
+
+newGame();
+</script>
+</body>
+</html>
