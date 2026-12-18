@@ -1,0 +1,15 @@
+name: Build Flatpak
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: bilelmoussaoui/flatpak-github-actions:gnome-46
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: minesweeper-prototype.flatpak
+          manifest-path: packaging/flatpak/org.jordan.MinesweeperPrototype.yml
+          cache-key: flatpak-builder-${{ github.sha }}
